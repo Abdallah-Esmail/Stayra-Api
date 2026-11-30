@@ -20,6 +20,7 @@ import userRoute from "./routes/user.route.js";
 import authRoute from "./routes/auth.route.js";
 import bookingRoute from "./routes/booking.route.js";
 import roomRoute from "./routes/room.route.js";
+import dashboardRoute from "./routes/dashboard.route.js";
 
 import bookingController from "./controllers/booking.controller.js";
 
@@ -66,6 +67,7 @@ app.use("/api/v1/users", userRoute);
 app.use("/api/v1/auth", authRoute);
 app.use("/api/v1/bookings", bookingRoute);
 app.use("/api/v1/rooms", roomRoute);
+app.use("/api/v1/dashboard/", dashboardRoute);
 
 // global middleware for not found router
 app.use((req, res) =>

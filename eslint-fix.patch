@@ -1,0 +1,282 @@
+diff -ruN '--exclude=node_modules' '--exclude=package-lock.json' a/.eslintrc.json b/.eslintrc.json
+--- a/.eslintrc.json	2026-10-18 21:18:56.000000000 +0000
++++ b/.eslintrc.json	2026-10-18 22:42:14.215750167 +0000
+@@ -1,21 +1,44 @@
+ {
+-  "extends": ["airbnb", "prettier", "plugin:node/recommended"],
++  "root": true,
++  "env": { "node": true, "es2022": true },
++  "parserOptions": { "ecmaVersion": 2022, "sourceType": "module" },
++  "extends": ["airbnb-base", "prettier"],
+   "plugins": ["prettier"],
++  "ignorePatterns": ["node_modules/", "coverage/"],
+   "rules": {
+-    "endOfLine": "auto",
+     "prettier/prettier": "error",
+-    "spaced-comment": "off",
++
++    "import/extensions": ["error", "ignorePackages", { "js": "always" }],
++    "import/prefer-default-export": "off",
++
++    "new-cap": [
++      "error",
++      { "newIsCap": true, "newIsCapExceptions": ["appError"], "capIsNew": false }
++    ],
++    "no-restricted-syntax": ["error", "LabeledStatement", "WithStatement"],
++    "guard-for-in": "off",
++
+     "no-console": "off",
+     "consistent-return": "off",
+     "func-names": "off",
+     "object-shorthand": "off",
+-    "no-process-exit": "off",
+     "no-param-reassign": "off",
+     "no-return-await": "off",
+     "no-underscore-dangle": "off",
+     "class-methods-use-this": "off",
+-    "no-undef": "error",
++
+     "prefer-destructuring": ["warn", { "object": true, "array": false }],
+-    "no-unused-vars": ["warn", { "argsIgnorePattern": "req|res|next|val" }]
+-  }
++    "no-unused-vars": ["warn", { "argsIgnorePattern": "^(req|res|next|val)$" }]
++  },
++  "overrides": [
++    {
++      "files": ["migrations/**/*.js"],
++      "rules": {
++        "no-unused-vars": [
++          "warn",
++          { "argsIgnorePattern": "^(queryInterface|Sequelize)$" }
++        ]
++      }
++    }
++  ]
+ }
+diff -ruN '--exclude=node_modules' '--exclude=package-lock.json' a/.prettierignore b/.prettierignore
+--- a/.prettierignore	1970-01-01 00:00:00.000000000 +0000
++++ b/.prettierignore	2026-10-18 22:42:14.215750167 +0000
+@@ -0,0 +1,3 @@
++node_modules/
++package-lock.json
++coverage/
+diff -ruN '--exclude=node_modules' '--exclude=package-lock.json' a/.prettierrc.json b/.prettierrc.json
+--- a/.prettierrc.json	1970-01-01 00:00:00.000000000 +0000
++++ b/.prettierrc.json	2026-10-18 22:42:14.215750167 +0000
+@@ -0,0 +1,3 @@
++{
++  "endOfLine": "auto"
++}
+diff -ruN '--exclude=node_modules' '--exclude=package-lock.json' a/controllers/booking.controller.js b/controllers/booking.controller.js
+--- a/controllers/booking.controller.js	2026-10-18 21:18:56.000000000 +0000
++++ b/controllers/booking.controller.js	2026-10-18 22:42:03.587301508 +0000
+@@ -1,12 +1,11 @@
+ import Stripe from "stripe";
+-import { Booking, Room } from "../models/index.js";
+ import { Op } from "sequelize";
++import { Booking, Room } from "../models/index.js";
+ import { sequelize } from "../config/database.js";
+ import handlerFactory from "./handlersFactory.controller.js";
+ import asyncWrapper from "../middlewares/asyncWrapper.js";
+ import appError from "../utils/appError.js";
+ import httpStatusText from "../utils/httpStatusText.js";
+-import { v4 as uuidv4 } from "uuid";
+ 
+ const stripe = new Stripe(process.env.STRIPE_SECRET);
+ 
+@@ -69,7 +68,7 @@
+ };
+ 
+ // GET /api/v1/Bookings
+-const getAllBookings = handlerFactory.getAll(Booking, "Booking");
++const getAllBookings = handlerFactory.getAll(Booking);
+ 
+ // GET /api/v1/Bookings/:id
+ const getBooking = asyncWrapper(async (req, res, next) => {
+@@ -201,8 +200,6 @@
+       },
+     );
+ 
+-    const createdAt = new Date();
+-
+     // Booking creation
+     const booking = await Booking.create(
+       {
+diff -ruN '--exclude=node_modules' '--exclude=package-lock.json' a/controllers/handlersFactory.controller.js b/controllers/handlersFactory.controller.js
+--- a/controllers/handlersFactory.controller.js	2026-10-18 21:18:56.000000000 +0000
++++ b/controllers/handlersFactory.controller.js	2026-10-18 22:42:03.588197054 +0000
+@@ -3,7 +3,7 @@
+ import ApiFeatures from "../utils/apiFeatures.js";
+ import httpStatusText from "../utils/httpStatusText.js";
+ 
+-const getAll = (model, modelName = "") => {
++const getAll = (model) => {
+   return asyncWrapper(async (req, res) => {
+     let baseWhere = {};
+     if (req.filterObj) {
+diff -ruN '--exclude=node_modules' '--exclude=package-lock.json' a/controllers/room.controller.js b/controllers/room.controller.js
+--- a/controllers/room.controller.js	2026-10-18 21:18:56.000000000 +0000
++++ b/controllers/room.controller.js	2026-10-18 22:42:03.587497902 +0000
+@@ -1,12 +1,12 @@
+-import { Room, Booking } from "../models/index.js";
+ import { Op } from "sequelize";
++import sharp from "sharp";
++import { Room, Booking } from "../models/index.js";
+ import handlerFactory from "./handlersFactory.controller.js";
+ import asyncWrapper from "../middlewares/asyncWrapper.js";
+ import appError from "../utils/appError.js";
+ import httpStatusText from "../utils/httpStatusText.js";
+ import cloudinary from "../config/cloudinary.js";
+ import { uploadSingleImage } from "../middlewares/uploadImage.js";
+-import sharp from "sharp";
+ 
+ const isDate = (d) =>
+   /^\d{4}-\d{2}-\d{2}$/.test(d) && !Number.isNaN(Date.parse(d));
+@@ -46,7 +46,7 @@
+ });
+ 
+ // GET /api/v1/rooms
+-const getAllRooms = handlerFactory.getAll(Room, "Room");
++const getAllRooms = handlerFactory.getAll(Room);
+ 
+ // GET /api/v1/rooms/:id
+ const getRoom = handlerFactory.getOne(Room);
+diff -ruN '--exclude=node_modules' '--exclude=package-lock.json' a/controllers/user.controller.js b/controllers/user.controller.js
+--- a/controllers/user.controller.js	2026-10-18 21:18:56.000000000 +0000
++++ b/controllers/user.controller.js	2026-10-18 22:42:03.587928269 +0000
+@@ -3,10 +3,9 @@
+ import asyncWrapper from "../middlewares/asyncWrapper.js";
+ import appError from "../utils/appError.js";
+ import httpStatusText from "../utils/httpStatusText.js";
+-import bcrypt from "bcryptjs";
+ import createToken from "../utils/createToken.js";
+ 
+-const getUsers = handlersFactory.getAll(User, "User");
++const getUsers = handlersFactory.getAll(User);
+ const getUser = handlersFactory.getOne(User);
+ 
+ const createUser = asyncWrapper(async (req, res, next) => {
+diff -ruN '--exclude=node_modules' '--exclude=package-lock.json' a/index.js b/index.js
+--- a/index.js	2026-10-18 21:18:56.000000000 +0000
++++ b/index.js	2026-10-18 22:42:03.586535226 +0000
+@@ -1,6 +1,8 @@
++// Load env vars first (ESM hoists imports, so this must be the first import)
++import "dotenv/config";
++
+ // Import Libraries
+ import express from "express";
+-import dotenv from "dotenv";
+ import morgan from "morgan";
+ import qs from "qs";
+ import cors from "cors";
+@@ -8,7 +10,6 @@
+ // Import Utils
+ import httpStatusText from "./utils/httpStatusText.js";
+ import globalError from "./middlewares/errorMiddleware.js";
+-dotenv.config();
+ 
+ import dbConnection, { sequelize } from "./config/database.js";
+ 
+@@ -42,7 +43,7 @@
+ // Middlewares
+ app.use(express.json({ limit: "20kb" }));
+ 
+-if (process.env.NODE_ENV == "development") {
++if (process.env.NODE_ENV === "development") {
+   app.use(morgan("dev"));
+   console.log(`mode: ${process.env.NODE_ENV}`);
+ }
+diff -ruN '--exclude=node_modules' '--exclude=package-lock.json' a/middlewares/errorMiddleware.js b/middlewares/errorMiddleware.js
+--- a/middlewares/errorMiddleware.js	2026-10-18 21:18:56.000000000 +0000
++++ b/middlewares/errorMiddleware.js	2026-10-18 22:42:03.586847589 +0000
+@@ -30,7 +30,7 @@
+ );
+ 
+ const globalError = (err, req, res, next) => {
+-  if (process.env.NODE_ENV == "development") {
++  if (process.env.NODE_ENV === "development") {
+     sendErrorForDev(err, res);
+   } else {
+     if (err.name === "JsonWebTokenError") err = handelJwtInvalidSignature;
+diff -ruN '--exclude=node_modules' '--exclude=package-lock.json' a/package.json b/package.json
+--- a/package.json	2026-10-18 21:18:56.000000000 +0000
++++ b/package.json	2026-10-18 22:42:14.243440462 +0000
+@@ -9,7 +9,9 @@
+   "scripts": {
+     "start:dev": "nodemon -r dotenv/config index.js",
+     "start:prod": "cross-env NODE_ENV=production node index.js",
+-    "db:migrate": "sequelize-cli db:migrate"
++    "db:migrate": "sequelize-cli db:migrate",
++    "lint": "eslint .",
++    "lint:fix": "eslint . --fix"
+   },
+   "devDependencies": {
+     "dotenv-cli": "^11.0.0",
+@@ -17,12 +19,9 @@
+     "eslint-config-airbnb-base": "^15.0.0",
+     "eslint-config-prettier": "^10.1.8",
+     "eslint-plugin-import": "^2.32.0",
+-    "eslint-plugin-node": "^11.1.0",
+     "eslint-plugin-prettier": "^5.5.6",
+-    "pg": "^8.23.1",
+-    "pg-hstore": "^2.3.4",
++    "nodemon": "^3.1.14",
+     "prettier": "^3.9.9",
+-    "sequelize": "^6.37.8",
+     "sequelize-cli": "^6.6.5"
+   },
+   "dependencies": {
+@@ -38,8 +37,10 @@
+     "multer": "^2.4.0",
+     "multer-storage-cloudinary": "^4.0.0",
+     "nodemailer": "^10.0.10",
+-    "nodemon": "^3.1.14",
++    "pg": "^8.23.1",
++    "pg-hstore": "^2.3.4",
+     "qs": "^6.16.0",
++    "sequelize": "^6.37.8",
+     "sharp": "^0.35.4",
+     "stripe": "^22.6.2"
+   }
+diff -ruN '--exclude=node_modules' '--exclude=package-lock.json' a/routes/room.route.js b/routes/room.route.js
+--- a/routes/room.route.js	2026-10-18 21:18:56.000000000 +0000
++++ b/routes/room.route.js	2026-10-18 22:42:03.588395149 +0000
+@@ -1,6 +1,5 @@
+ import express from "express";
+ import roomController from "../controllers/room.controller.js";
+-import bookingController from "../controllers/booking.controller.js";
+ import * as authController from "../controllers/auth.controller.js";
+ import {
+   createRoomValidator,
+diff -ruN '--exclude=node_modules' '--exclude=package-lock.json' a/utils/apiFeatures.js b/utils/apiFeatures.js
+--- a/utils/apiFeatures.js	2026-10-18 21:18:56.000000000 +0000
++++ b/utils/apiFeatures.js	2026-10-18 22:42:24.078398381 +0000
+@@ -32,12 +32,14 @@
+         for (const opKey in value) {
+           if (operatorsMap[opKey]) {
+             const raw = value[opKey];
+-            conditions[operatorsMap[opKey]] = isNaN(raw) ? raw : Number(raw);
++            conditions[operatorsMap[opKey]] = Number.isNaN(Number(raw))
++              ? raw
++              : Number(raw);
+           }
+         }
+         where[key] = conditions;
+       } else {
+-        where[key] = isNaN(value) ? value : Number(value);
++        where[key] = Number.isNaN(Number(value)) ? value : Number(value);
+       }
+     }
+ 
+diff -ruN '--exclude=node_modules' '--exclude=package-lock.json' a/utils/validatorSchemas/userSchema.js b/utils/validatorSchemas/userSchema.js
+--- a/utils/validatorSchemas/userSchema.js	2026-10-18 21:18:56.000000000 +0000
++++ b/utils/validatorSchemas/userSchema.js	2026-10-18 22:42:03.588591484 +0000
+@@ -1,7 +1,7 @@
+ import { body, param } from "express-validator";
++import bcrypt from "bcryptjs";
+ import validatorMiddleware from "../../middlewares/validationMiddleware.js";
+ import User from "../../models/user.model.js";
+-import bcrypt from "bcryptjs";
+ 
+ export const getUserValidator = [
+   param("id").isUUID(4).withMessage("Invalid user ID format (Must be UUIDv4)"),

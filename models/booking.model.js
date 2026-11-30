@@ -36,6 +36,17 @@ const Booking = sequelize.define(
         },
       },
     },
+    checkedInAt: {
+      type: DataTypes.DATE,
+      allowNull: true,
+      field: "checked_in_at",
+    },
+
+    checkedOutAt: {
+      type: DataTypes.DATE,
+      allowNull: true,
+      field: "checked_out_at",
+    },
     guestsCount: {
       type: DataTypes.INTEGER,
       allowNull: false,
