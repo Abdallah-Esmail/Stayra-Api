@@ -30,7 +30,7 @@ const app = express();
 // Cors
 app.use(
   cors({
-    origin: ["https://ae-hotel.vercel.app"],
+    origin: ["https://ae-hotel.vercel.app", "http://localhost:3000"],
     credentials: true,
   }),
 );
