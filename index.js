@@ -69,7 +69,7 @@ app.use(async (req, res, next) => {
 // Cors
 app.use(
   cors({
-    origin: ["https://ae-hotel.vercel.app", "http://localhost:3000"],
+    origin: ["https://stayra-hotel.vercel.app", "http://localhost:3000"],
     credentials: true,
   }),
 );
