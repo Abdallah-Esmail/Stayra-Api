@@ -14,6 +14,7 @@
     "lint:fix": "eslint . --fix"
   },
   "devDependencies": {
+    "@vercel/node": "^44.0.0",
     "dotenv-cli": "^11.1.0",
     "eslint": "^8.57.1",
     "eslint-config-airbnb-base": "^15.0.0",

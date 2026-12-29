@@ -1,4 +1,4 @@
-// Load env vars first (ESM hoists imports, so this must be the first import)
+// Load env vars first
 import "dotenv/config";
 
 // Import Libraries
@@ -12,10 +12,12 @@ import rateLimit from "express-rate-limit";
 import httpStatusText from "./utils/httpStatusText.js";
 import globalError from "./middlewares/errorMiddleware.js";
 
-import dbConnection, { sequelize } from "./config/database.js";
+import dbConnection from "./config/database.js";
 
+// Import Models
 import "./models/index.js";
 
+// Import Routes
 import userRoute from "./routes/user.route.js";
 import authRoute from "./routes/auth.route.js";
 import bookingRoute from "./routes/booking.route.js";
@@ -29,10 +31,45 @@ import bookingController from "./controllers/booking.controller.js";
 // Express app
 const app = express();
 
+// Database connection
+let dbInitialized = false;
+let dbInitializationPromise = null;
+
+const initializeDatabase = async () => {
+  if (dbInitialized) return;
+
+  if (!dbInitializationPromise) {
+    dbInitializationPromise = (async () => {
+      await dbConnection();
+      dbInitialized = true;
+    })().catch((error) => {
+      dbInitializationPromise = null;
+      throw error;
+    });
+  }
+
+  await dbInitializationPromise;
+};
+
+// Initialize database for incoming requests
+app.use(async (req, res, next) => {
+  try {
+    await initializeDatabase();
+    next();
+  } catch (error) {
+    console.error("Database initialization failed:", error);
+
+    res.status(503).json({
+      status: httpStatusText.ERROR,
+      message: "Database connection failed",
+    });
+  }
+});
+
 // Cors
 app.use(
   cors({
-    origin: ["https://stayra-api.vercel.app", "http://localhost:3000"],
+    origin: ["https://ae-hotel.vercel.app", "http://localhost:3000"],
     credentials: true,
   }),
 );
@@ -73,7 +110,7 @@ app.use("/api/v1/hotels", hotelRoute);
 app.use("/api/v1/owner-dashboard", ownerDashboardRoute);
 app.use("/api/v1/admin-dashboard", adminDashboardRoute);
 
-// global middleware for not found router
+// Global middleware for not found router
 app.use((req, res) =>
   res.status(404).json({
     status: httpStatusText.ERROR,
@@ -81,42 +118,8 @@ app.use((req, res) =>
   }),
 );
 
-// global error handler
+// Global error handler
 app.use(globalError);
 
-let server;
-
-try {
-  await dbConnection();
-  await sequelize.sync({ force: false });
-
-  const PORT = process.env.PORT || 8000;
-  server = app.listen(PORT, () => console.log(`listening on port ${PORT}`));
-} catch (err) {
-  console.error("Failed to start server:", err);
-  process.exit(1);
-}
-
-// Handle rejections outside express
-process.on("unhandledRejection", (err) => {
-  console.error(`unhandledRejection Errors: ${err.name} | ${err.message}`);
-  if (server) {
-    server.close(() => {
-      console.error("Shutting down....");
-      process.exit(1);
-    });
-  } else {
-    process.exit(1);
-  }
-});
-process.on("uncaughtException", (err) => {
-  console.error(`uncaughtException Errors: ${err.name} | ${err.message}`);
-  if (server) {
-    server.close(() => {
-      console.error("Shutting down....");
-      process.exit(1);
-    });
-  } else {
-    process.exit(1);
-  }
-});
+// Export Express app for Vercel
+export default app;
