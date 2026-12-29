@@ -77,7 +77,7 @@ const getStatsCards = asyncWrapper(async (req, res, next) => {
       group: ["roomId"],
       raw: true,
     }),
-    Booking.count(),
+    Booking.count({ where: { status: "confirmed" } }),
     // Expired holds are only cancelled lazily, so ignore stale pending rows
     Booking.count({
       where: { status: "pending", createdAt: { [Op.gt]: holdCutoff } },

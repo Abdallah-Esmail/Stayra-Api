@@ -50,7 +50,7 @@ router
   .route("/:id")
   .get(
     getUserValidator,
-    authController.allowedTo("manager"),
+    authController.allowedTo("admin"),
     userController.getUser,
   )
   .put(updateUserValidator, userController.updateUser)

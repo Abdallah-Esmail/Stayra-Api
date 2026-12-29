@@ -9,10 +9,14 @@ const Room = sequelize.define(
       defaultValue: DataTypes.UUIDV4,
       primaryKey: true,
     },
+    hotelId: {
+      type: DataTypes.UUID,
+      allowNull: false,
+      field: "hotel_id",
+    },
     roomNumber: {
       type: DataTypes.STRING,
       allowNull: false,
-      unique: true,
       field: "room_number",
     },
     type: {
@@ -41,16 +45,35 @@ const Room = sequelize.define(
       },
     },
     status: {
-      type: DataTypes.ENUM("available", "maintenance"),
+      type: DataTypes.ENUM("available", "maintenance", "unAvailable"),
       allowNull: false,
       defaultValue: "available",
     },
     description: {
       type: DataTypes.TEXT,
     },
+    amenities: {
+      type: DataTypes.TEXT,
+      defaultValue: "[]",
+      get() {
+        const rawValue = this.getDataValue("amenities");
+        try {
+          return rawValue ? JSON.parse(rawValue) : [];
+        } catch {
+          return [];
+        }
+      },
+      set(value) {
+        if (!Array.isArray(value)) {
+          throw new Error("amenities must be an array of strings");
+        }
+        this.setDataValue("amenities", JSON.stringify(value));
+      },
+    },
     mainImage: {
       type: DataTypes.STRING,
       allowNull: false,
+      validate: { notEmpty: true },
       field: "main_image",
     },
     imageUrls: {
@@ -77,6 +100,12 @@ const Room = sequelize.define(
     timestamps: true,
     createdAt: true,
     updatedAt: false,
+    indexes: [
+      {
+        unique: true,
+        fields: ["hotel_id", "room_number"],
+      },
+    ],
   },
 );
 

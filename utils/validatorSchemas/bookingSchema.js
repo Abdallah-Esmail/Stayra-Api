@@ -1,26 +1,29 @@
 import { body, param } from "express-validator";
 import validatorMiddleware from "../../middlewares/validationMiddleware.js";
+import { getTodayInTimezone } from "../dateUtils.js";
 
-const bookingStatuses = ["pending", "confirmed", "cancelled"];
+const DATE_OPTIONS = { format: "YYYY-MM-DD", strictMode: true };
 
+// userId and totalPrice are NOT accepted from the client:
+// the user comes from req.user and the price is calculated by the backend.
 export const createBookingValidator = [
   body("roomId")
     .notEmpty()
     .withMessage("Room ID is required")
+    .bail()
     .isUUID(4)
     .withMessage("Invalid Room ID format (Must be UUIDv4)"),
-  body("userId")
-    .optional()
-    .isUUID(4)
-    .withMessage("Invalid User ID format (Must be UUIDv4)"),
 
   body("checkIn")
     .notEmpty()
     .withMessage("Check-in date is required")
-    .isISO8601()
+    .bail()
+    .isDate(DATE_OPTIONS)
     .withMessage("Invalid date format (Must be YYYY-MM-DD)")
+    .bail()
     .custom((value) => {
-      if (new Date(value) < new Date(new Date().setHours(0, 0, 0, 0))) {
+      // Same-day check-in is allowed; "today" is in the platform timezone
+      if (value < getTodayInTimezone()) {
         throw new Error("Check-in date cannot be in the past");
       }
       return true;
@@ -29,10 +32,12 @@ export const createBookingValidator = [
   body("checkOut")
     .notEmpty()
     .withMessage("Check-out date is required")
-    .isISO8601()
+    .bail()
+    .isDate(DATE_OPTIONS)
     .withMessage("Invalid date format (Must be YYYY-MM-DD)")
+    .bail()
     .custom((value, { req }) => {
-      if (new Date(value) <= new Date(req.body.checkIn)) {
+      if (typeof req.body.checkIn === "string" && value <= req.body.checkIn) {
         throw new Error("Check-out date must be strictly after check-in date");
       }
       return true;
@@ -41,46 +46,10 @@ export const createBookingValidator = [
   body("guestsCount")
     .notEmpty()
     .withMessage("Guests count is required")
+    .bail()
     .isInt({ min: 1 })
-    .withMessage("Guests count must be an integer and at least 1"),
-  body("totalPrice")
-    .optional()
-    .isFloat({ min: 0 })
-    .withMessage("Total price must be a positive number"),
-
-  validatorMiddleware,
-];
-
-export const updateBookingValidator = [
-  param("id")
-    .isUUID(4)
-    .withMessage("Invalid Booking ID format (Must be UUIDv4)"),
-
-  body("status")
-    .optional()
-    .isIn(bookingStatuses)
-    .withMessage(`Status must be one of: ${bookingStatuses.join(", ")}`),
-
-  body("checkIn")
-    .optional()
-    .isISO8601()
-    .withMessage("Invalid date format (Must be YYYY-MM-DD)"),
-
-  body("checkOut")
-    .optional()
-    .isISO8601()
-    .withMessage("Invalid date format (Must be YYYY-MM-DD)")
-    .custom((value, { req }) => {
-      if (req.body.checkIn && new Date(value) <= new Date(req.body.checkIn)) {
-        throw new Error("Check-out date must be strictly after check-in date");
-      }
-      return true;
-    }),
-
-  body("guestsCount")
-    .optional()
-    .isInt({ min: 1 })
-    .withMessage("Guests count must be an integer and at least 1"),
+    .withMessage("Guests count must be an integer and at least 1")
+    .toInt(),
 
   validatorMiddleware,
 ];
@@ -102,14 +71,6 @@ export const cancelValidator = [
 ];
 
 export const checkoutValidator = [
-  param("id")
-    .isUUID(4)
-    .withMessage("Invalid Booking ID format (Must be UUIDv4)"),
-
-  validatorMiddleware,
-];
-
-export const deleteBookingValidator = [
   param("id")
     .isUUID(4)
     .withMessage("Invalid Booking ID format (Must be UUIDv4)"),

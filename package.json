@@ -9,12 +9,12 @@
   "scripts": {
     "start:dev": "nodemon -r dotenv/config index.js",
     "start:prod": "cross-env NODE_ENV=production node index.js",
-    "db:migrate": "sequelize-cli db:migrate",
+    "db:migrate": "npx dotenv -e .env -- npx sequelize-cli db:migrate",
     "lint": "eslint .",
     "lint:fix": "eslint . --fix"
   },
   "devDependencies": {
-    "dotenv-cli": "^11.0.0",
+    "dotenv-cli": "^11.1.0",
     "eslint": "^8.57.1",
     "eslint-config-airbnb-base": "^15.0.0",
     "eslint-config-prettier": "^10.1.8",
@@ -43,6 +43,7 @@
     "qs": "^6.16.0",
     "sequelize": "^6.37.8",
     "sharp": "^0.35.4",
+    "slugify": "^1.6.9",
     "stripe": "^22.6.2"
   }
 }

@@ -36,8 +36,8 @@ const User = sequelize.define(
       },
     },
     role: {
-      type: DataTypes.ENUM("user", "admin", "manager"),
-      defaultValue: "user",
+      type: DataTypes.ENUM("customer", "admin", "hotel_owner"),
+      defaultValue: "customer",
     },
     passwordChangedAt: {
       type: DataTypes.DATE,
