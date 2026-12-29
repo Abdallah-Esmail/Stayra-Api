@@ -32,7 +32,7 @@ const app = express();
 // Cors
 app.use(
   cors({
-    origin: ["https://ae-hotel.vercel.app", "http://localhost:3000"],
+    origin: ["https://stayra-api.vercel.app", "http://localhost:3000"],
     credentials: true,
   }),
 );

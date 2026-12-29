@@ -464,7 +464,10 @@ const checkoutSession = asyncWrapper(async (req, res, next) => {
     customer_email: req.user.email,
     client_reference_id: booking.id.toString(),
   });
-
+  console.log({
+    sessionId: session.id,
+    clientReferenceId: session.client_reference_id,
+  });
   res.status(200).json({
     status: httpStatusText.SUCCESS,
     session: session.url,
@@ -479,7 +482,13 @@ const handleCheckoutCompleted = async (session) => {
     console.log("Session completed but payment not yet confirmed");
     return;
   }
-
+  console.log("----------------------------------------------");
+  console.log({
+    sessionId: session.id,
+    clientReferenceId: session.client_reference_id,
+    paymentStatus: session.payment_status,
+  });
+  console.log("----------------------------------------------");
   const bookingId = session.client_reference_id;
   if (!bookingId) {
     console.error("No client_reference_id found in session");
@@ -577,7 +586,12 @@ const handleChargeRefunded = async (charge) => {
 
 // POST /webhook-checkout (raw body, registered before express.json)
 const webhookCheckout = asyncWrapper(async (req, res) => {
+  console.log("🔥 WEBHOOK RECEIVED");
   const sig = req.headers["stripe-signature"];
+
+  if (typeof sig !== "string") {
+    return res.status(400).send("Missing stripe-signature header");
+  }
 
   let event;
   try {
