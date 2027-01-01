@@ -4,7 +4,7 @@ import Room from "./room.model.js";
 import Hotel from "./hotel.model.js";
 
 User.hasMany(Booking, { foreignKey: "userId", onDelete: "RESTRICT" });
-Booking.belongsTo(User, { foreignKey: "userId" });
+Booking.belongsTo(User, { foreignKey: "userId", as: "user" });
 
 Room.hasMany(Booking, {
   foreignKey: "roomId",

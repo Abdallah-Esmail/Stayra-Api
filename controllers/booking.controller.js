@@ -1,6 +1,6 @@
 import Stripe from "stripe";
 import { Op } from "sequelize";
-import { Booking, Room, Hotel } from "../models/index.js";
+import { Booking, Room, Hotel, User } from "../models/index.js";
 import { sequelize } from "../config/database.js";
 import asyncWrapper from "../middlewares/asyncWrapper.js";
 import appError from "../utils/appError.js";
@@ -44,6 +44,12 @@ const roomInclude = () => ({
   model: Room,
   as: "room",
   attributes: ROOM_SUMMARY_ATTRIBUTES,
+});
+
+const userInclude = () => ({
+  model: User,
+  as: "user",
+  attributes: ["firstName", "lastName", "email"],
 });
 
 const findOwnerHotel = (userId) =>
@@ -99,7 +105,7 @@ const listBookings = async (req, res, { forcedWhere = {}, include }) => {
 const getAllBookings = asyncWrapper(async (req, res) => {
   await listBookings(req, res, {
     forcedWhere: req.filterObj || {},
-    include: [roomInclude()],
+    include: [roomInclude(), userInclude()],
   });
 });
 
@@ -126,6 +132,7 @@ const getHotelBookings = asyncWrapper(async (req, res, next) => {
         where: { hotelId: hotel.id },
         attributes: ROOM_SUMMARY_ATTRIBUTES,
       },
+      userInclude(),
     ],
   });
 });
@@ -154,7 +161,11 @@ const getBooking = asyncWrapper(async (req, res, next) => {
     return next(fail("Booking not found", 404));
   }
 
-  res.status(200).json({ status: httpStatusText.SUCCESS, data: booking });
+  const result = await Booking.findByPk(booking.id, {
+    include: [roomInclude(), userInclude()],
+  });
+
+  res.status(200).json({ status: httpStatusText.SUCCESS, data: result });
 });
 
 // Get /api/v1/rooms/:id/bookings
