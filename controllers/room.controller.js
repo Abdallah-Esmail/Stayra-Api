@@ -33,23 +33,8 @@ const pick = (obj, keys) =>
     return acc;
   }, {});
 
-const parseList = (value) => {
-  if (!value) return [];
-  try {
-    const parsed = JSON.parse(value);
-    return Array.isArray(parsed) ? parsed : [];
-  } catch {
-    return [];
-  }
-};
-
 // DB row -> API response (JSON strings -> arrays)
-const formatRoom = (room) => {
-  const data = room.toJSON();
-  if ("imageUrls" in data) data.imageUrls = parseList(data.imageUrls);
-  if ("amenities" in data) data.amenities = parseList(data.amenities);
-  return data;
-};
+const formatRoom = (room) => room.toJSON();
 
 const isDate = (d) =>
   typeof d === "string" &&

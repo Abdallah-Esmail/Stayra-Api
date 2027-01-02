@@ -34,23 +34,8 @@ const pick = (obj, keys) =>
     return acc;
   }, {});
 
-const parseList = (value) => {
-  if (!value) return [];
-  try {
-    const parsed = JSON.parse(value);
-    return Array.isArray(parsed) ? parsed : [];
-  } catch {
-    return [];
-  }
-};
-
 // DB row -> API response (JSON strings -> arrays)
-const formatHotel = (hotel) => {
-  const data = hotel.toJSON();
-  if ("imageUrls" in data) data.imageUrls = parseList(data.imageUrls);
-  if ("amenities" in data) data.amenities = parseList(data.amenities);
-  return data;
-};
+const formatHotel = (hotel) => hotel.toJSON();
 
 // Fields hidden from customer-facing responses
 const PUBLIC_EXCLUDED_ATTRIBUTES = ["ownerId", "rejectionReason"];
